@@ -1,0 +1,13 @@
+{
+  "name": "revops-skills",
+  "owner": {
+    "name": "Root"
+  },
+  "plugins": [
+    {
+      "name": "revops-skills",
+      "source": "./plugins/revops-skills",
+      "description": "The RevOps skills Root's agents use."
+    }
+  ]
+}
