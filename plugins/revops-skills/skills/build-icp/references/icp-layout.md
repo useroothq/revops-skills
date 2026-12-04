@@ -1,6 +1,6 @@
-# ICP layout (for set_icp)
+# ICP layout (for brain/icp/core.md)
 
-The ICP is one markdown document in this shape. The scoring model reads these headings, so keep them
+The ICP is one markdown document in this shape, proposed into brain/icp/core.md. The scoring model reads these headings, so keep them
 exactly. Write each section from the analysis, with counts where they help.
 
 ```
@@ -34,8 +34,8 @@ terms. These feed the intent score, separate from fit.>
 - **Fit:** <Company, why>.
 - **Not a fit:** <Company or type, why>.
 
-<!-- nous:icp start -->
-<!-- nous:icp end -->
+<!-- root:icp start -->
+<!-- root:icp end -->
 ```
 
 ## How to set the anchor scores
@@ -54,5 +54,5 @@ lower segment score, not a disqualifier.
 
 ## Keep the learned block
 
-If the current ICP has `<!-- nous:icp start -->` … `<!-- nous:icp end -->`, carry that block over
-unchanged at the end. Northstar rewrites it from closed-deal outcomes.
+If the current ICP has `<!-- root:icp start -->` … `<!-- root:icp end -->`, carry that block over
+unchanged at the end. Root rewrites it from closed-deal outcomes.

@@ -1,43 +1,137 @@
 ---
 name: forecast
-description: "Forecast the quarter from what buyers said, not from the stage a rep set: Commit, Best case and Pipeline, each deal placed by the evidence, the deals that decide the quarter, and what moved since last week, plus the live Pipeline dashboard. One forecast now, or every Monday. Use for \"forecast this quarter\", \"will we hit the number\", \"what's our commit\", \"prep my forecast call\", \"set up a weekly forecast\". Do NOT use for a weekly review of what moved (use Pipeline review) or for deals where the buyer went silent (use Deals going quiet)."
+description: "Forecast the quarter from what buyers said, not from the stage a rep set: Commit, Best case and Pipeline, the commit split into evidenced and worth questioning, the questions to ask each rep, our number next to theirs, and what moved since the last review. You write it yourself, in your own host. One forecast now, or every Monday on a schedule in your own agent. Use for \"forecast this quarter\", \"will we hit the number\", \"what's our commit\", \"prep my forecast call\", \"set up a weekly forecast\". Do NOT use for a weekly review of what moved (use Pipeline review) or for deals where the buyer went silent (use Deals going quiet)."
 metadata:
   title: "Forecast"
-  match: "forecast, commit, best case, quarter number, will we hit, hit the number, landing the quarter, call the quarter, forecast call"
-  source: "Root (https://github.com/usenrthstr/revops-skills)"
+  match: "forecast, commit, best case, quarter number, will we hit, hit the number, landing the quarter, call the quarter, forecast call, forecast prep, commit review"
+  source: "Root (https://github.com/useroothq/revops-skills)"
 ---
 # Forecast
 
 A forecast is a bet on what buyers will do, so it should rest on what they said. This job places every
-deal closing this quarter by the evidence, and says which five deals decide the number.
+deal closing this quarter by the evidence, checks what the commit really rests on, and gives the manager
+the questions to ask each rep on the forecast call.
+
+## What this skill needs
+
+**Data**
+
+- CRM deals closing this quarter: amount, close date, stage, owner, and stage history. From Root's synced
+  CRM, or from your own CRM connector (HubSpot or Salesforce) when Root has none.
+- The rep's forecast category, when the CRM keeps one (HubSpot `hs_forecast_category`, Salesforce
+  `ForecastCategoryName`), and the rep's next step (HubSpot `hs_next_step`, Salesforce `NextStep`). Root's
+  sync does not carry these two fields yet: read them through your own CRM connector when you have one.
+- Calls and emails on those deals: what the buyer said about budget, timing, the signer and the paper
+  process. This is what turns a stage into Commit.
+- The GTM Brain's HOW-WE-SELL.md, for the team's own Commit rule and forecast call, when it has them.
+
+**Root tools:** `whoami`, `metrics`, `find`, `context`, `conversations`, `search`, `brain`, `sql`.
+
+**Check before you run.** Call `whoami` first. It says whether Root has a CRM, an email account and a
+note-taker connected.
+
+- No CRM in Root: read the deals through your own CRM connector and send them once with
+  `metrics { kind: "audit", snapshot }`, with each deal's `stage_probability` (the pipeline stage's
+  probability). Root keeps that snapshot, and `metrics { kind: "forecast" }` forecasts its open deals:
+  the expected number, the band and the deals past their close date. Read the forecast category and next
+  step through your connector beside it. Neither: stop and tell the person to
+  connect HubSpot in Root (Settings > Integrations) or to give you a CRM connector. There is no forecast
+  without deals.
+- No calls or emails: say so before you start. Without them you can still give the numbers (`metrics`
+  works on CRM data alone: expected revenue, the band, what moved), but no deal is evidenced Commit, since
+  nothing the buyer said confirms it. Every Commit deal goes under worth questioning. Tell them to connect
+  a note-taker and email in Root (Settings > Integrations) to get a real Commit.
+- No forecast category in the CRM, or no connector to read it: you propose one per deal from the evidence
+  and say the categories are yours, not the reps'.
+- No `metrics` tool in your tool list: this is a self-hosted Root, and `metrics` is part of Root Cloud.
+  Read the counts with `sql` over the warehouse views instead, say they come from your own queries and
+  not from Root's definitions, and never estimate a number you could not query.
 
 ## How to think about it
 
-- **Commit means the buyer confirmed it.** Budget, timing and the signer, in the buyer's words. The CRM
-  stage alone never makes Commit. Best case: real intent, one gap open. Pipeline: no evidence it closes this quarter.
-- **The deals that decide the quarter.** Usually five: the biggest Commit and Best case deals. Each with
-  the quote behind its place and the gap still open.
-- **Compare with last week.** Each week is its own page, the previous one the baseline. The first says it is the first.
-- **Common mistakes.** Rolling up rep calls without checking. Amounts that differ from the deals tool.
-  Totals by category with under five deals closing.
+- **Three categories, defined once.** Commit: the buyer confirmed it, and all four pieces of commit
+  evidence are there. Best case: real intent, one or two pieces missing. Pipeline: no evidence it closes
+  this quarter. The CRM stage alone never makes Commit. When HOW-WE-SELL.md defines Commit differently,
+  the team's rule wins: use it and say so.
+- **Commit evidence, four pieces.** For every deal in Commit (the rep's or yours):
+  1. **Signer named.** The person who signs is known by name, from a call, an email or the buying
+     committee in `context`.
+  2. **Dated next step.** A next step with a date both sides agreed, from the last conversation or the
+     CRM's next step field. "Follow up next week" with no date does not count.
+  3. **Close date holds.** The close date has not moved twice or more (`close_dates_slipped` in
+     `metrics { kind: "crm_coverage", since_days: 90 }`), and the buyer's own timing is not later than it.
+     When that read's `supports.close_dates_slipped` is false, Root has no close-date history: say this
+     piece is unknown for every deal, and mark it unknown rather than met.
+  4. **Paper process started.** Legal, security review, procurement or an order form is under way, in
+     the buyer's words.
+- **Evidenced or worth questioning.** A Commit deal with all four is evidenced; one with any missing is
+  worth questioning, with the missing pieces named. Give the commit total split into the two, from a
+  query (step 6), never added up yourself.
+- **The rep's category next to yours.** When the CRM has a forecast category, show it, and put your own
+  beside it only where the evidence disagrees. Never write a category back to the CRM: say what you
+  would change and let the rep or the manager change it.
+- **Questions per rep.** For each deal worth questioning, one or two questions for its owner, each aimed
+  at a missing piece ("Who signs at Harborline, and have we met them?", not "How is Harborline going?").
+- **Our number next to theirs.** Read `metrics { kind: "forecast", period: "quarter" }`: the model's
+  expected revenue with its p10 to p90 band, the deals that carry it, and `basis` (how much rests on
+  priors rather than this team's own history). Put it beside the reps' Commit, and say the band and the
+  basis, never only the expected number. Its `missing_amount_count` deals have no amount: name them,
+  never count them as 0. `rows_are` says what a row is: with no CRM, each row is a company placed in a
+  stage by its calls and emails in Root's Context Graph, not a CRM deal (`find` marks them `implied`), so
+  none of them is ever Commit; say so in the readout. `left_out` counts the people with no company and the
+  mail or invite senders Root kept out of the forecast: report that count, never add them back.
+- **Since the last review.** `since_last_snapshot` on that read is what moved since the last Monday
+  snapshot of this period: the change in the number, the deals added, dropped and moved, and stage
+  changes, with any `caveat` said out loud. It is null when there is no snapshot yet: then compare with
+  your own previous forecast (a file you wrote last time), or say this is the first forecast.
+- **Common mistakes.** Rolling up rep calls without checking. Amounts that differ from the CRM. Totals by
+  category with under five deals closing. A risk with no quote behind it.
 
 ## What you can set up
 
 - **One forecast now.** Right before a forecast call.
-- **Every Monday.** A new forecast page each week (a record the next week compares with), plus the live
-  Pipeline dashboard.
+- **Every Monday.** The same forecast on a schedule in the person's own agent (for example a Claude Code
+  scheduled task with the prompt "Prep my forecast call with the Forecast skill"). Each run keeps its
+  output (a dated markdown file) so the next run can compare with it.
 
 ## How to build each
 
-Both are the forecast workflow (a one-off is it run once, never a page you write yourself). Read the exact
-steps with `plays { action: "playbook", slug: "forecast", request: "<their words>" }`.
+You do the work yourself and write the forecast in your own host (an artifact, a canvas or markdown).
+Nothing is saved into Root.
 
-- Memory reads: open deals closing this quarter, each one's last two conversations.
-- A quota or the team's own Commit rule goes at the end of the prompt.
-- Output: the forecast page (Summary, Deals that decide the quarter, Moved since last week, Gaps to close)
-  and the "Pipeline" dashboard.
+1. `metrics { kind: "forecast", period: "quarter" }`: the expected number, the band, the basis, the
+   deals that carry it and `since_last_snapshot`.
+2. `find { kind: "deals" }` with `filters: { status: "open", closing_within_days: <days left in the quarter> }`
+   and `sort: "close_date"` for the full list with owners (or your own CRM connector, with the forecast
+   category and next step). Amounts exactly as the CRM gives them.
+3. `metrics { kind: "crm_coverage", since_days: 90 }`: `close_dates_slipped` says which of those deals
+   moved their close date twice or more. Read `supports` first: false means unknown, not none.
+4. For each deal in Commit or Best case, `context { focus: "<deal id>", intent: "account_review" }` for
+   the buying committee, the open questions and the last touch, then its recent conversations with
+   `conversations { account: "<account id>" }`. Open one with `ref` and `find` for the buyer's exact
+   words on the signer, the next step, timing and the paper process. `search` with words like
+   "procurement", "security review", "MSA" or "order form" finds the paper process across the pipeline.
+5. `brain { action: "read" }` for the team's own Commit rule, when HOW-WE-SELL.md has one. A quota the
+   person gives you goes at the top.
+6. Place each deal in Commit, Best case or Pipeline with its evidence, then mark each Commit deal
+   evidenced or worth questioning. For the two totals, run `sql` with one query per group, for example
+   `select currency, count(*), sum(amount) from root_sql.deals where entity_id in ('<id>', ...) group by currency`,
+   and use the sums as they come. With no CRM in Root, the totals come from `metrics { kind: "forecast" }` on
+   the snapshot you sent; never add the amounts up yourself.
+7. Write it:
+   - **Summary.** The reps' Commit, split into evidenced and worth questioning; Best case; Pipeline. The
+     model's number with its band and basis beside them. What moved since the last review.
+   - **Questions for the forecast call.** One table per rep: Deal | Category | Risk | Ask the rep. The
+     category shows the rep's and yours when they differ; the risk names the missing evidence with its
+     source.
+   - **Deals that decide the quarter.** Usually five: the biggest Commit and Best case deals, each with
+     the quote behind its place and the gap still open.
+   - **Moved since the last review.** Added, dropped, moved and stage changes, from `since_last_snapshot`
+     or your previous file.
+   Under five deals closing: say so, list them, no totals by category.
 
 ## What this skill does not do
 
 - A weekly review of what moved and slipped: use Pipeline review.
 - Deals where the buyer went silent: use Deals going quiet.
+- Change a deal's category, stage or close date in the CRM: the rep does that.

@@ -1,10 +1,10 @@
 {
   "name": "revops-skills",
   "description": "The RevOps skills Root's agents use: ICP, pipeline review, forecast, win/loss, CRM hygiene, call coaching.",
-  "version": "0.1.0+e48104a",
+  "version": "0.1.0+bebaefd",
   "author": {
     "name": "Root"
   },
-  "homepage": "https://github.com/usenrthstr/revops-skills",
+  "homepage": "https://github.com/useroothq/revops-skills",
   "license": "AGPL-3.0"
 }
