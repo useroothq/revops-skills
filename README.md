@@ -6,7 +6,7 @@ keep the CRM clean, coach reps from their calls.
 
 They are the same skills Root serves to your agent. This repo exists so you can read them, install them
 and judge them on their own. It is generated from Root's source on every change
-(source commit `bebaefd715ba535b4d0c5dfd3eb71f8589b2f02d`); please open issues here, but changes land in Root.
+(source commit `9e776713ff98ca0cc7b1d6c7c6900f664c459ca7`); please open issues here, but changes land in Root.
 
 ## The skills
 
